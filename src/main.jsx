@@ -255,7 +255,12 @@ function App() {
     <main tabIndex={-1} id="main" className={'shell ' + (page.id === 'home' ? 'main-home' : 'subpage')} ref={main}>
       {page.id !== 'home' && <div className="study-toolbar">
         <button className="text-button back" onClick={() => page.id === 'drill' ? go('lab') : page.id === 'play' ? go('quiz') : go('home')}><ArrowLeft size={17} /> {page.id === 'drill' ? 'Code Lab' : page.id === 'play' ? 'MCQ Sprint' : 'Back to arcade'}</button>
-        {studying && <button className="text-button break-button" onClick={() => setManualBreak(true)}><Coffee size={17} /> Take a break</button>}
+        {studying && <div className="study-tools">
+          <button className="text-button break-button" onClick={() => setManualBreak(true)}><Coffee size={17} /> Take a break</button>
+          <button className="text-button study-guide-button" onClick={() => setGuide(true)} aria-label="Open Vikas sir’s guide">
+            <span className="instructor-portrait" aria-hidden="true" /> Vikas sir
+          </button>
+        </div>}
       </div>}
       {notice && <p className="notice" role="status"><Check size={17} /> {notice}</p>}
       {content}

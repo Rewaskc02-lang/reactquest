@@ -295,7 +295,17 @@ kbd { border: 1px solid #dfc7bc; border-radius: 4px; padding: 1px 4px; backgroun
 }
 
 .study-toolbar { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.study-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 10px; padding-bottom: 8px; }
 .break-button { min-height: 38px; padding-inline: 9px; }
+.study-guide-button { min-height: 38px; white-space: nowrap; }
+.study-guide-button .instructor-portrait { width: 34px; height: 34px; border-radius: 7px; }
+@media (max-width: 480px) {
+  .study-tools { gap: 4px; }
+  .break-button { padding-inline: 4px; font-size: 11px; }
+  .break-button svg { width: 14px; }
+  .study-guide-button { font-size: 11px; gap: 4px; }
+  .study-guide-button .instructor-portrait { width: 28px; height: 28px; }
+}
 .guide-break-note { margin: 0 0 12px; }
 .study-break { padding: 0; }
 .break-content { padding: 21px; border-top: 4px solid var(--accent); }
