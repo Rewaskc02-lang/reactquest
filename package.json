@@ -1,0 +1,25 @@
+{
+  "name": "react-quest",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "predev": "node scripts/build-preview.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "prebuild": "node scripts/build-preview.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "lucide-react": "0.577.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-router": "7.18.4",
+    "sucrase": "3.35.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3",
+    "vite": "6.4.3"
+  }
+}
