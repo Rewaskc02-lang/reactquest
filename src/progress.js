@@ -2,7 +2,7 @@ import { drills } from './challenges.js';
 import { makeQuiz, questions, shuffle } from './course.js';
 
 const storageKey = 'react-quest-v1';
-const initial = { xp: 0, days: [], correct: 0, answered: 0, missed: [], cleared: [], exams: 0, drafts: {}, mock: null, lastMock: null, review: {} };
+const initial = { xp: 0, days: [], correct: 0, answered: 0, missed: [], cleared: [], exams: 0, drafts: {}, mock: null, lastMock: null, review: {}, practice: null };
 const reviewIntervals = [1, 3, 7, 14, 30];
 
 export function readProgress(storage) {
@@ -83,4 +83,8 @@ export function createMock() {
   const js = shuffle(drills.filter(drill => drill.kind === 'JS'))[0];
   const jsx = shuffle(drills.filter(drill => drill.kind === 'JSX'))[0];
   return { round: 'quiz', quiz: createRun(), drills: [js.id, jsx.id], work: {} };
+}
+
+export function replayMock(previous) {
+  return { round: 'quiz', quiz: { ...previous.quiz, answers: [], index: 0 }, drills: previous.drills, work: {} };
 }

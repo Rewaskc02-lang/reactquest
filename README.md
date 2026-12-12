@@ -39,3 +39,9 @@ The static build is in `dist/`. A static host can use `npm run build` as the bui
 ## Portfolio description
 
 > Built ReactQuest, a React exam simulator with 70 syllabus-aligned questions, spaced review, runnable JavaScript and JSX challenges, and a multi-file React Router project. Implemented a timed code-check worker, sandboxed previews, and persistent local progress.
+
+## Study breaks and checkpoints
+
+Between questions, Vikas sir offers a suggested 15-second breather. You control when the next question opens. After 60 minutes on visible study screens in the same browser tab, a five-minute break screen lets you pause and continue from the same place. The study clock pauses during breaks and while the tab is hidden.
+
+Both practice and mock exams have browser-local checkpoints. From the mock debrief, **Replay this exam** starts the same question and snippet sequence with fresh answers and starter code. The pause screens, checkpoints and replay draw on the scene stack, saves and replay ideas in [LambdaEngine2D](https://github.com/devesh95official/LambdaEngine2D).

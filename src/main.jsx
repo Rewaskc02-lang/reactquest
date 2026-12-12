@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowRight, Atom, BookOpen, ChartNoAxesColumnIncreasing, Check, ChevronRight, CircleHelp, Code2, ExternalLink, Gamepad2, Play, Trophy, X, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Atom, BookOpen, ChartNoAxesColumnIncreasing, Check, ChevronRight, Code2, Coffee, ExternalLink, Gamepad2, Play, RotateCcw, Trophy, X, Zap } from 'lucide-react';
 import { AvatarCameo, Home, Progress, rounds } from './Home';
 import { Quiz, AnswerReview } from './Quiz';
 import { Exercise } from './Lab';
 import { drills } from './challenges';
 import { project } from './project';
 import { questions, topics } from './course';
-import { award, createMock, createRun, readProgress, recordAnswer, saveProgress } from './progress';
+import { award, createMock, createRun, readProgress, recordAnswer, replayMock, saveProgress } from './progress';
+import { StudyBreak, useStudyClock } from './StudyBreak';
 import './style.css';
 
 const syllabusUrl = 'https://groovy-harbor-371.notion.site/FrontEnd-Engineering-3acaad0730f180e0ba23df0565d9966c';
@@ -26,10 +27,11 @@ function Guide({ close, start }) {
     <div className="guide-top"><span className="topic-label">Meet your guide</span><button className="icon-button" autoFocus aria-label="Close guide" onClick={close}><X size={21} /></button></div>
     <div className="guide-intro"><span className="instructor-portrait" aria-hidden="true" /><div><h2 id="guide-title">Hi, I’m Vikas!</h2><p>Pick a round to practice, or take them in exam order. Here’s how we’ll play.</p></div></div>
     <ol>{rounds.map(({ title, icon: Icon }, i) => <li key={title}><Icon size={20} /><div><strong>{title}</strong><p>{[
-      'Answer 20 multiple-choice questions. Practice gives instant explanations.',
+      'Answer 20 multiple-choice questions. Practice gives instant explanations. Take a short breather between questions.',
       'Write two short snippets in a mock. Run the checks or try your JSX in the preview.',
       'Extend a starter React app and verify each requirement in the live preview.',
     ][i]}</p></div></li>)}</ol>
+    <p className="guide-break-note">I’ll remind you to take five after an hour on study screens.</p>
     <button className="button primary" onClick={() => { close(); start(); }}><Play size={16} fill="currentColor" /> Open mock exam</button>
   </dialog>;
 }
@@ -49,7 +51,7 @@ function Study({ selected, practice, go, avatarTopic }) {
   </section>;
 }
 
-function Results({ run, mock, work, progress, go, retry }) {
+function Results({ run, mock, work, progress, go, retry, replay }) {
   const correct = run.items.filter((q, i) => q.answer === run.answers[i]).length;
   return <section className="workspace landing-workspace results">
     <span className="topic-label"><Trophy size={16} /> {mock ? 'Exam debrief' : 'Sprint results'}</span>
@@ -63,6 +65,7 @@ function Results({ run, mock, work, progress, go, retry }) {
     <div className="inline-actions">
       <button className="button primary" onClick={retry}>{mock ? 'Start another mock' : run.topic === 'daily' ? 'Back to arcade' : 'Play another sprint'} <ArrowRight size={16} /></button>
       {!!progress.missed.length && <button className="button secondary" onClick={() => go('retry-missed')}>Retry missed questions</button>}
+      {mock && !progress.mock && <button className="button secondary" onClick={replay}><RotateCcw size={16} /> Replay this exam</button>}
     </div>
     <h2>Review your answers</h2><AnswerReview run={run} />
     {mock && <><h2>Review your code</h2>{[...mock.drills.map(id => drills.find(d => d.id === id)), project].map(challenge => <div key={challenge.id}>
@@ -79,11 +82,15 @@ function App() {
     tab: avatarTabs[Math.floor(Math.random() * avatarTabs.length)],
     topic: topics[Math.floor(Math.random() * topics.length)].id,
   }));
-  const [practiceRun, setPracticeRun] = useState(null);
   const [guide, setGuide] = useState(false);
   const [notice, setNotice] = useState('');
+  const [breakKind, setBreakKind] = useState(null);
   const main = useRef(null);
+  const practiceRun = progress.practice;
   const quiz = page.id === 'mock' ? progress.mock?.quiz : practiceRun;
+  const studying = ['play', 'mock', 'drill', 'project', 'results', 'mock-results'].includes(page.id) || (page.id === 'study' && Boolean(page.detail));
+  const studyClock = useStudyClock(studying, Boolean(breakKind || guide));
+  const activeBreak = studying && studyClock.due && !guide ? 'hourly' : breakKind;
 
   useEffect(() => saveProgress(progress), [progress]);
 
@@ -96,7 +103,7 @@ function App() {
 
   function startPractice(topic) {
     const run = createRun(topic, progress);
-    setPracticeRun(run);
+    if (run.items.length) setProgress(p => ({ ...p, practice: run }));
     go(run.items.length ? 'play' : 'quiz');
   }
 
@@ -105,11 +112,16 @@ function App() {
     go('mock');
   }
 
+  function startReplay() {
+    setProgress(p => ({ ...p, mock: p.mock || replayMock(p.lastMock) }));
+    go('mock');
+  }
+
   function updateQuiz(update) {
     if (page.id === 'mock') {
       setProgress(p => ({ ...p, mock: { ...p.mock, quiz: update(p.mock.quiz) } }));
     } else {
-      setPracticeRun(update);
+      setProgress(p => ({ ...p, practice: update(p.practice) }));
     }
   }
 
@@ -127,14 +139,24 @@ function App() {
 
   function nextQuestion() {
     if (quiz.index + 1 < quiz.items.length) {
-      updateQuiz(run => ({ ...run, index: run.index + 1 }));
+      setBreakKind('question');
     } else if (page.id === 'mock') {
       setProgress(p => ({ ...p, mock: { ...p.mock, round: 'lab-0' } }));
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
     } else {
+      updateQuiz(run => ({ ...run, complete: true }));
       go('results');
     }
+  }
+
+  function resumeStudy() {
+    if (activeBreak === 'hourly') {
+      studyClock.reset();
+      return;
+    }
+    setBreakKind(null);
+    if (activeBreak === 'question') updateQuiz(run => ({ ...run, index: run.index + 1 }));
   }
 
   function saveDraft(id, draft, isMock) {
@@ -189,7 +211,8 @@ function App() {
     case 'quiz': content = <section className="workspace landing-workspace">
       <span className="topic-label">Round 01</span><h1>MCQ Sprint</h1><p>Practice 20 questions from across the course. Get the explanation after each answer.</p>
       <div className="inline-actions"><button className="button primary" onClick={() => startPractice()}>Play 20 questions <ArrowRight size={16} /></button>
-        <button className="button secondary" onClick={() => startPractice('missed')} disabled={!progress.missed.length}>Retry missed ({progress.missed.length})</button></div>
+        <button className="button secondary" onClick={() => startPractice('missed')} disabled={!progress.missed.length}>Retry missed ({progress.missed.length})</button>
+        {practiceRun && !practiceRun.complete && <button className="button secondary" onClick={() => go('play')}>Resume practice <ArrowRight size={16} /></button>}</div>
       <div className="study-menu">{topics.map(t => <button className="list-button" onClick={() => startPractice(t.id)} key={t.id}><span><strong>{t.title}</strong><small>{t.description}</small></span><ChevronRight size={18} /></button>)}</div>
     </section>; break;
     case 'play': content = <Quiz run={quiz} onAnswer={answer} onNext={nextQuestion} />; break;
@@ -211,7 +234,7 @@ function App() {
           renderExercise(drills.find(d => d.id === progress.mock.drills[labIndex]), true, 'Snippet ' + (labIndex + 1) + ' / 2', labIndex === 0 ? 'Submit and continue' : 'Continue to Boss Build')}</>;
       break;
     }
-    case 'mock-results': content = <Results run={progress.lastMock.quiz} mock={progress.lastMock} work={progress.lastMock.work} progress={progress} retry={startMock} go={() => startPractice('missed')} />; break;
+    case 'mock-results': content = <Results run={progress.lastMock.quiz} mock={progress.lastMock} work={progress.lastMock.work} progress={progress} retry={startMock} replay={startReplay} go={() => startPractice('missed')} />; break;
     default: break;
   }
 
@@ -227,12 +250,16 @@ function App() {
       <div className="header-player"><div className="xp"><Zap size={15} fill="currentColor" /> {progress.xp} XP</div></div>
     </div></header>
     <main tabIndex={-1} id="main" className={'shell ' + (page.id === 'home' ? 'main-home' : 'subpage')} ref={main}>
-      {page.id !== 'home' && <button className="text-button back" onClick={() => page.id === 'drill' ? go('lab') : page.id === 'play' ? go('quiz') : go('home')}><ArrowLeft size={17} /> {page.id === 'drill' ? 'Code Lab' : page.id === 'play' ? 'MCQ Sprint' : 'Back to arcade'}</button>}
+      {page.id !== 'home' && <div className="study-toolbar">
+        <button className="text-button back" onClick={() => page.id === 'drill' ? go('lab') : page.id === 'play' ? go('quiz') : go('home')}><ArrowLeft size={17} /> {page.id === 'drill' ? 'Code Lab' : page.id === 'play' ? 'MCQ Sprint' : 'Back to arcade'}</button>
+        {studying && <button className="text-button break-button" onClick={() => setBreakKind('manual')}><Coffee size={17} /> Take a break</button>}
+      </div>}
       {notice && <p className="notice" role="status"><Check size={17} /> {notice}</p>}
       {content}
     </main>
     <footer className="shell footer"><span><Atom size={17} /> ReactQuest · WEB 301</span><a href={syllabusUrl} target="_blank" rel="noreferrer">Vikas sir’s class notes <ExternalLink size={14} /></a></footer>
     {guide && <Guide close={() => setGuide(false)} start={startMock} />}
+    {activeBreak && <StudyBreak key={activeBreak} kind={activeBreak} completed={quiz?.index + 1} total={quiz?.items.length} resume={resumeStudy} />}
   </>;
 }
 
