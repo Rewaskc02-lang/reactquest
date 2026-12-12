@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advanceStudyClock, readStudyClock, saveStudyClock, STUDY_HOUR } from '../src/study-clock.js';
-import { createMock, replayMock } from '../src/progress.js';
+import { createMock, createRun, replayMock, resumeAfterQuestionBreak, startQuestionBreak } from '../src/progress.js';
 
 test('study clock counts active intervals, caps at one hour, and can reset', () => {
   const data = new Map();
@@ -30,4 +30,18 @@ test('replaying an exam preserves question and choice order but starts with no a
   assert.equal(replay.round, 'quiz');
   assert.deepEqual(replay.work, {});
   assert.deepEqual(original.quiz.answers, ['prior answer']);
+});
+
+test('a pending breather survives saving and resumes exactly one question ahead', () => {
+  const run = createRun();
+  assert.equal(startQuestionBreak(run, 1000), run);
+  const answered = { ...run, answers: [run.items[0].answer] };
+  const paused = startQuestionBreak(answered, 1000);
+  assert.equal(paused.index, 0);
+  assert.equal(paused.breakUntil, 16000);
+  assert.equal(startQuestionBreak(paused, 2000), paused);
+  const resumed = resumeAfterQuestionBreak(JSON.parse(JSON.stringify(paused)));
+  assert.deepEqual(resumed.answers, answered.answers);
+  assert.equal(resumed.index, 1);
+  assert.equal(resumeAfterQuestionBreak(resumed), resumed);
 });

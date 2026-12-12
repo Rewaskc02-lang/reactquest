@@ -1,5 +1,6 @@
 import { drills } from './challenges.js';
 import { makeQuiz, questions, shuffle } from './course.js';
+import { SHORT_BREAK_SECONDS } from './study-clock.js';
 
 const storageKey = 'react-quest-v1';
 const initial = { xp: 0, days: [], correct: 0, answered: 0, missed: [], cleared: [], exams: 0, drafts: {}, mock: null, lastMock: null, review: {}, practice: null };
@@ -85,6 +86,16 @@ export function createMock() {
   return { round: 'quiz', quiz: createRun(), drills: [js.id, jsx.id], work: {} };
 }
 
+export function startQuestionBreak(run, now = Date.now()) {
+  if (run.breakUntil || run.answers[run.index] == null || run.index >= run.items.length - 1) return run;
+  return { ...run, breakUntil: now + SHORT_BREAK_SECONDS * 1000 };
+}
+
+export function resumeAfterQuestionBreak(run) {
+  if (!run.breakUntil) return run;
+  return { ...run, breakUntil: null, index: run.index + 1 };
+}
+
 export function replayMock(previous) {
-  return { round: 'quiz', quiz: { ...previous.quiz, answers: [], index: 0 }, drills: previous.drills, work: {} };
+  return { round: 'quiz', quiz: { ...previous.quiz, answers: [], index: 0, breakUntil: null }, drills: previous.drills, work: {} };
 }

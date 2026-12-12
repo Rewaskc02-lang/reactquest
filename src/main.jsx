@@ -7,7 +7,7 @@ import { Exercise } from './Lab';
 import { drills } from './challenges';
 import { project } from './project';
 import { questions, topics } from './course';
-import { award, createMock, createRun, readProgress, recordAnswer, replayMock, saveProgress } from './progress';
+import { award, createMock, createRun, readProgress, recordAnswer, replayMock, resumeAfterQuestionBreak, saveProgress, startQuestionBreak } from './progress';
 import { StudyBreak, useStudyClock } from './StudyBreak';
 import './style.css';
 
@@ -84,13 +84,15 @@ function App() {
   }));
   const [guide, setGuide] = useState(false);
   const [notice, setNotice] = useState('');
-  const [breakKind, setBreakKind] = useState(null);
+  const [manualBreak, setManualBreak] = useState(false);
   const main = useRef(null);
   const practiceRun = progress.practice;
   const quiz = page.id === 'mock' ? progress.mock?.quiz : practiceRun;
+  const inQuiz = page.id === 'play' || (page.id === 'mock' && progress.mock?.round === 'quiz');
+  const questionBreak = inQuiz && quiz?.breakUntil;
   const studying = ['play', 'mock', 'drill', 'project', 'results', 'mock-results'].includes(page.id) || (page.id === 'study' && Boolean(page.detail));
-  const studyClock = useStudyClock(studying, Boolean(breakKind || guide));
-  const activeBreak = studying && studyClock.due && !guide ? 'hourly' : breakKind;
+  const studyClock = useStudyClock(studying, Boolean(manualBreak || questionBreak || guide));
+  const activeBreak = studying && studyClock.due && !guide ? 'hourly' : manualBreak ? 'manual' : questionBreak ? 'question' : null;
 
   useEffect(() => saveProgress(progress), [progress]);
 
@@ -128,7 +130,7 @@ function App() {
   function answer(choice) {
     const { index, items, answers } = quiz;
     const mock = page.id === 'mock';
-    if (!mock && answers[index] !== undefined) return;
+    if (quiz.breakUntil || (!mock && answers[index] !== undefined)) return;
     updateQuiz(run => {
       const next = [...run.answers];
       next[index] = choice;
@@ -139,7 +141,8 @@ function App() {
 
   function nextQuestion() {
     if (quiz.index + 1 < quiz.items.length) {
-      setBreakKind('question');
+      const startedAt = Date.now();
+      updateQuiz(run => startQuestionBreak(run, startedAt));
     } else if (page.id === 'mock') {
       setProgress(p => ({ ...p, mock: { ...p.mock, round: 'lab-0' } }));
       window.scrollTo(0, 0);
@@ -155,8 +158,8 @@ function App() {
       studyClock.reset();
       return;
     }
-    setBreakKind(null);
-    if (activeBreak === 'question') updateQuiz(run => ({ ...run, index: run.index + 1 }));
+    if (activeBreak === 'question') updateQuiz(resumeAfterQuestionBreak);
+    else setManualBreak(false);
   }
 
   function saveDraft(id, draft, isMock) {
@@ -252,14 +255,14 @@ function App() {
     <main tabIndex={-1} id="main" className={'shell ' + (page.id === 'home' ? 'main-home' : 'subpage')} ref={main}>
       {page.id !== 'home' && <div className="study-toolbar">
         <button className="text-button back" onClick={() => page.id === 'drill' ? go('lab') : page.id === 'play' ? go('quiz') : go('home')}><ArrowLeft size={17} /> {page.id === 'drill' ? 'Code Lab' : page.id === 'play' ? 'MCQ Sprint' : 'Back to arcade'}</button>
-        {studying && <button className="text-button break-button" onClick={() => setBreakKind('manual')}><Coffee size={17} /> Take a break</button>}
+        {studying && <button className="text-button break-button" onClick={() => setManualBreak(true)}><Coffee size={17} /> Take a break</button>}
       </div>}
       {notice && <p className="notice" role="status"><Check size={17} /> {notice}</p>}
       {content}
     </main>
     <footer className="shell footer"><span><Atom size={17} /> ReactQuest · WEB 301</span><a href={syllabusUrl} target="_blank" rel="noreferrer">Vikas sir’s class notes <ExternalLink size={14} /></a></footer>
     {guide && <Guide close={() => setGuide(false)} start={startMock} />}
-    {activeBreak && <StudyBreak key={activeBreak} kind={activeBreak} completed={quiz?.index + 1} total={quiz?.items.length} resume={resumeStudy} />}
+    {activeBreak && <StudyBreak key={activeBreak} kind={activeBreak} deadline={activeBreak === 'question' ? questionBreak : undefined} completed={quiz?.index + 1} total={quiz?.items.length} resume={resumeStudy} />}
   </>;
 }
 

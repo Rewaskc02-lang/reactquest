@@ -58,11 +58,11 @@ const copy = {
   manual: { label: 'Study paused', title: 'Take five.', message: 'Stretch or step away. We’ll pick up right where you left off.', duration: LONG_BREAK_SECONDS },
 };
 
-export function StudyBreak({ kind, completed, total, resume }) {
+export function StudyBreak({ kind, deadline, completed, total, resume }) {
   const dialog = useRef(null);
   const { label, title, message, duration } = copy[kind];
-  const [seconds, setSeconds] = useState(duration);
-  const [endsAt] = useState(() => Date.now() + duration * 1000);
+  const [endsAt] = useState(() => deadline ?? Date.now() + duration * 1000);
+  const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)));
 
   useEffect(() => {
     const element = dialog.current;
