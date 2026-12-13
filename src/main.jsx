@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ArrowRight, Atom, BookOpen, ChartNoAxesColumnIncreasing, Check, ChevronRight, Code2, Coffee, ExternalLink, Gamepad2, Play, RotateCcw, Trophy, X, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Atom, BookOpen, ChartNoAxesColumnIncreasing, Check, ChevronRight, Code2, Coffee, ExternalLink, Gamepad2, Play, RotateCcw, Trophy, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { AvatarCameo, Home, Progress, rounds } from './Home';
 import { Quiz, AnswerReview } from './Quiz';
 import { Exercise } from './Lab';
@@ -9,6 +9,7 @@ import { project } from './project';
 import { questions, topics } from './course';
 import { award, createMock, createRun, readProgress, recordAnswer, replayMock, resumeAfterQuestionBreak, saveProgress, startQuestionBreak } from './progress';
 import { StudyBreak, useStudyClock } from './StudyBreak';
+import { playSound, silenceSounds } from './sounds';
 import './style.css';
 
 const syllabusUrl = 'https://groovy-harbor-371.notion.site/FrontEnd-Engineering-3acaad0730f180e0ba23df0565d9966c';
@@ -86,6 +87,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [manualBreak, setManualBreak] = useState(false);
   const main = useRef(null);
+  const soundsOn = progress.soundEnabled !== false;
   const practiceRun = progress.practice;
   const quiz = page.id === 'mock' ? progress.mock?.quiz : practiceRun;
   const inQuiz = page.id === 'play' || (page.id === 'mock' && progress.mock?.round === 'quiz');
@@ -96,6 +98,21 @@ function App() {
 
   useEffect(() => saveProgress(progress), [progress]);
 
+  function playCue(cue) {
+    if (soundsOn) playSound(cue);
+  }
+
+  function toggleSound() {
+    if (soundsOn) silenceSounds();
+    else playSound('sproing');
+    setProgress(p => ({ ...p, soundEnabled: !soundsOn }));
+  }
+
+  function openGuide() {
+    playCue('sproing');
+    setGuide(true);
+  }
+
   function go(id, detail) {
     setPage({ id, detail });
     setNotice('');
@@ -105,16 +122,19 @@ function App() {
 
   function startPractice(topic) {
     const run = createRun(topic, progress);
+    if (run.items.length) playCue('click');
     if (run.items.length) setProgress(p => ({ ...p, practice: run }));
     go(run.items.length ? 'play' : 'quiz');
   }
 
   function startMock() {
+    playCue('click');
     setProgress(p => ({ ...p, mock: p.mock || createMock() }));
     go('mock');
   }
 
   function startReplay() {
+    playCue('click');
     setProgress(p => ({ ...p, mock: p.mock || replayMock(p.lastMock) }));
     go('mock');
   }
@@ -131,6 +151,7 @@ function App() {
     const { index, items, answers } = quiz;
     const mock = page.id === 'mock';
     if (quiz.breakUntil || (!mock && answers[index] !== undefined)) return;
+    playCue(mock ? 'click' : choice === items[index].answer ? 'correct' : 'miss');
     updateQuiz(run => {
       const next = [...run.answers];
       next[index] = choice;
@@ -148,12 +169,14 @@ function App() {
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
     } else {
+      playCue('finish');
       updateQuiz(run => ({ ...run, complete: true }));
       go('results');
     }
   }
 
   function resumeStudy() {
+    playCue('click');
     if (activeBreak === 'hourly') {
       studyClock.reset();
       return;
@@ -169,6 +192,7 @@ function App() {
   }
 
   function completePractice(challenge) {
+    playCue('finish');
     const first = !progress.cleared.includes(challenge.id);
     const points = challenge.kind === 'PROJECT' ? 75 : 35;
     if (first) setProgress(p => ({ ...award(p, points), cleared: [...p.cleared, challenge.id] }));
@@ -196,6 +220,7 @@ function App() {
       const graded = mock.quiz.items.reduce((state, question, i) => recordAnswer(state, question, mock.quiz.answers[i]), p);
       return { ...graded, exams: p.exams + 1, mock: null, lastMock: { ...mock, work } };
     });
+    playCue('finish');
     go('mock-results');
   }
 
@@ -208,7 +233,7 @@ function App() {
 
   let content;
   switch (page.id) {
-    case 'home': content = <Home progress={progress} go={go} startMock={startMock} openGuide={() => setGuide(true)} practice={startPractice} avatarTopic={avatar.tab === 'home' ? avatar.topic : undefined} />; break;
+    case 'home': content = <Home progress={progress} go={go} startMock={startMock} openGuide={openGuide} practice={startPractice} avatarTopic={avatar.tab === 'home' ? avatar.topic : undefined} playCue={playCue} soundsOn={soundsOn} />; break;
     case 'progress': content = <Progress progress={progress} go={go} practice={startPractice} showAvatar={avatar.tab === 'progress'} />; break;
     case 'study': content = <Study selected={page.detail} practice={startPractice} go={go} avatarTopic={avatar.tab === 'study' ? avatar.topic : undefined} />; break;
     case 'quiz': content = <section className="workspace landing-workspace">
@@ -250,14 +275,19 @@ function App() {
         <button className={page.id === 'study' ? 'nav-active' : ''} aria-current={page.id === 'study' ? 'page' : undefined} onClick={() => go('study')}><BookOpen size={17} /> Syllabus</button>
         <button className={page.id === 'progress' ? 'nav-active' : ''} aria-current={page.id === 'progress' ? 'page' : undefined} onClick={() => go('progress')}><ChartNoAxesColumnIncreasing size={17} /> Progress</button>
       </nav>
-      <div className="header-player"><div className="xp"><Zap size={15} fill="currentColor" /> {progress.xp} XP</div></div>
+      <div className="header-player">
+        <div className="xp"><Zap size={15} fill="currentColor" /> {progress.xp} XP</div>
+        <button className="icon-button sound-toggle" aria-label="Sound effects" aria-pressed={soundsOn} title={soundsOn ? 'Mute sound effects' : 'Enable sound effects'} onClick={toggleSound}>
+          {soundsOn ? <Volume2 size={19} /> : <VolumeX size={19} />}
+        </button>
+      </div>
     </div></header>
     <main tabIndex={-1} id="main" className={'shell ' + (page.id === 'home' ? 'main-home' : 'subpage')} ref={main}>
       {page.id !== 'home' && <div className="study-toolbar">
         <button className="text-button back" onClick={() => page.id === 'drill' ? go('lab') : page.id === 'play' ? go('quiz') : go('home')}><ArrowLeft size={17} /> {page.id === 'drill' ? 'Code Lab' : page.id === 'play' ? 'MCQ Sprint' : 'Back to arcade'}</button>
         {studying && <div className="study-tools">
           <button className="text-button break-button" onClick={() => setManualBreak(true)}><Coffee size={17} /> Take a break</button>
-          <button className="text-button study-guide-button" onClick={() => setGuide(true)} aria-label="Open Vikas sir’s guide">
+          <button className="text-button study-guide-button" onClick={openGuide} aria-label="Open Vikas sir’s guide">
             <span className="instructor-portrait" aria-hidden="true" /> Vikas sir
           </button>
         </div>}

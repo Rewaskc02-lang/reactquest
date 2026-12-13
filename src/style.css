@@ -317,3 +317,15 @@ kbd { border: 1px solid #dfc7bc; border-radius: 4px; padding: 1px 4px; backgroun
 .break-timer [role="timer"] { min-width: 4ch; font: 750 22px var(--mono); color: #87312b; }
 .break-timer [role="status"] { color: var(--muted); font-size: 13px; }
 .break-content .break-progress { margin-bottom: 13px; }
+
+.sound-toggle { padding-inline: 7px; }
+.sound-toggle[aria-pressed="false"] { color: var(--muted); }
+.soundboard { padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.soundboard h2 { font-size: 14px; letter-spacing: -.02em; }
+.soundboard p { margin-top: 5px; color: var(--muted); font-size: 12px; }
+.soundboard-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.soundboard-buttons .button { min-height: 34px; padding: 5px 8px; font-size: 12px; }
+@media (max-width: 560px) {
+  .header-player .xp { display: none; }
+  .sound-toggle { padding-inline: 4px; }
+}

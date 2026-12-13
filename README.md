@@ -45,3 +45,7 @@ The static build is in `dist/`. A static host can use `npm run build` as the bui
 Between questions, Vikas sir offers a suggested 15-second breather. You control when the next question opens. After 60 minutes on visible study screens in the same browser tab, a five-minute break screen lets you pause and continue from the same place. The study clock pauses during breaks and while the tab is hidden.
 
 Both practice and mock exams have browser-local checkpoints. From the mock debrief, **Replay this exam** starts the same question and snippet sequence with fresh answers and starter code. The pause screens, checkpoints and replay draw on the scene stack, saves and replay ideas in [LambdaEngine2D](https://github.com/devesh95official/LambdaEngine2D).
+
+## Sound effects
+
+The Arcade's **Desk noises** buttons play three original synthesized effects inspired by the [Myinstants soundboard](https://www.myinstants.com/en/index/in/). Practice answers have distinct feedback sounds. Mock answers use a neutral click. The speaker button mutes all effects and remembers your preference in this browser.

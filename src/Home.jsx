@@ -72,7 +72,7 @@ export function Progress({ progress, practice, go, showAvatar }) {
   </div>;
 }
 
-export function Home({ progress, go, startMock, openGuide, practice, avatarTopic }) {
+export function Home({ progress, go, startMock, openGuide, practice, avatarTopic, playCue, soundsOn }) {
   return <>
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-art">
@@ -102,7 +102,18 @@ export function Home({ progress, go, startMock, openGuide, practice, avatarTopic
           </button>)}
         </div>
       </section>
-      <aside className="home-side"><PlayerCard progress={progress} go={go} /><DailyReview progress={progress} practice={practice} /></aside>
+      <aside className="home-side">
+        <PlayerCard progress={progress} go={go} /><DailyReview progress={progress} practice={practice} />
+        <section className="soundboard" aria-labelledby="soundboard-title">
+          <h2 id="soundboard-title">Desk noises</h2>
+          {!soundsOn && <p>Sound effects are muted.</p>}
+          <div className="soundboard-buttons">
+            <button className="button secondary" disabled={!soundsOn} onClick={() => playCue('duck')}>Quack</button>
+            <button className="button secondary" disabled={!soundsOn} onClick={() => playCue('sproing')}>Sproing</button>
+            <button className="button secondary" disabled={!soundsOn} onClick={() => playCue('trombone')}>Womp womp</button>
+          </div>
+        </section>
+      </aside>
     </div>
     <section className="syllabus" id="syllabus">
       <div className="section-header"><div><h2>Study map</h2><p>Practice a topic or open Vikas sir’s class notes.</p></div></div>
